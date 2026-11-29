@@ -398,6 +398,7 @@ body:has(.cart-float:not([hidden])) .site-footer { padding-bottom: calc(4rem + e
 .builder-info { margin-top: 2.5rem; max-width: 32rem; }
 .builder-info h2 { font: 800 2.15rem/1 var(--display); margin: 0 0 .75rem; }
 .builder-footer { padding-block: 1.25rem 2rem; border-top: 1px solid var(--border); background: #230e30; }
+.seller-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; }
 .builder-page:has(.cart-float:not([hidden])) .builder-footer { padding-bottom: 5.75rem; }
 @media (min-width: 51rem) {
   .builder-stage { position: sticky; top: 1rem; }

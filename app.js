@@ -5,6 +5,8 @@
   const STORE_WHATSAPP = '5551997259201';
   const DELIVERY_FEE_CENTS = 900;
   const STORAGE_KEY = 'acai-dos-deuses-cart-v1';
+  const ORDER_REFERENCE_KEY = 'acai-dos-deuses-reference-v1';
+  const ordersUrl = (window.ACAI_ORDERS_URL ?? '').trim().replace(/\/$/, '');
   const MAX_QUANTITY = 99;
   const FREE_TOPPING_LIMITS = { 300: 3, 400: 4, 500: 5 };
   const PAID_TOPPING_LIMIT = 2;
@@ -70,6 +72,8 @@
   const placedToppings = new Map();
   let cupVariant = 'mix-300';
   let cart = loadCart();
+  let orderReference = '';
+  let sendingOrder = false;
   const checkoutDraft = {
     customerName: '',
     fulfillment: '',
@@ -125,8 +129,27 @@
     }
   }
 
-  function saveCart() {
+  function currentOrderReference() {
+    if (orderReference) return orderReference;
     try {
+      const saved = localStorage.getItem(ORDER_REFERENCE_KEY);
+      if (/^AC-[A-F0-9]{10}$/.test(saved ?? '')) {
+        orderReference = saved;
+        return orderReference;
+      }
+    } catch {
+      // O código segue disponível nesta página.
+    }
+    const bytes = crypto.getRandomValues(new Uint8Array(5));
+    orderReference = 'AC-' + Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('').toUpperCase();
+    try { localStorage.setItem(ORDER_REFERENCE_KEY, orderReference); } catch {}
+    return orderReference;
+  }
+
+  function saveCart() {
+    orderReference = '';
+    try {
+      localStorage.removeItem(ORDER_REFERENCE_KEY);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
     } catch {
       // O pedido continua disponível na página se o navegador bloquear o armazenamento.
@@ -631,6 +654,7 @@
       <form id="checkout-form" class="checkout-form" aria-labelledby="checkout-title" novalidate>
         <div class="dialog-body">
           <h3 class="checkout-heading" id="checkout-title">Dados do pedido</h3>
+          <p class="order-note">Referência do pedido <strong data-order-reference>${currentOrderReference()}</strong></p>
           <label class="checkout-field">
             Nome do cliente
             <input type="text" name="customerName" autocomplete="name" maxlength="100" required>
@@ -671,8 +695,9 @@
             <div class="dialog-total checkout-grand-total"><span>Total do pedido</span><strong data-checkout-total></strong></div>
           </div>
           ${invalidCart ? '<p class="cart-checkout-warning">Remova os copos sinalizados para finalizar ou copiar o pedido.</p>' : ''}
-          <button class="dialog-action btn btn-primary" type="submit" ${invalidCart ? 'disabled' : ''}>Enviar pedido pelo WhatsApp</button>
-          <p class="checkout-note order-note">Confira a mensagem pronta e confirme o envio no WhatsApp.</p>
+          <button class="dialog-action btn btn-primary" type="submit" ${invalidCart || sendingOrder ? 'disabled' : ''}>${ordersUrl ? 'Enviar pedido' : 'Enviar pedido pelo WhatsApp'}</button>
+          <p class="checkout-note order-note">${ordersUrl ? 'O pedido entra na fila da loja assim que você enviar.' : 'Confira a mensagem pronta e confirme o envio no WhatsApp.'}</p>
+          <p class="order-note" data-order-status role="status"></p>
           <button class="dialog-secondary btn btn-secondary" type="button" data-copy-order ${invalidCart ? 'disabled' : ''}>Copiar pedido</button>
           <textarea class="order-summary" rows="4" aria-label="Resumo do pedido para copiar" data-copy-fallback readonly hidden></textarea>
           <p class="order-note" role="status" data-copy-status hidden></p>
@@ -692,6 +717,7 @@
     const message = [
       '🍧 *NOVO PEDIDO — AÇAÍ DOS DEUSES*',
       '',
+      `🧾 *Referência:* ${currentOrderReference()}`,
       `👤 *Cliente:* ${checkoutDraft.customerName.trim()}`,
       `📦 *Recebimento:* ${delivery ? 'Entrega' : 'Retirada'}`,
     ];
@@ -800,10 +826,52 @@
     form.querySelector('[data-copy-status]').hidden = true;
   });
 
-  cartContent.addEventListener('submit', (event) => {
+  cartContent.addEventListener('submit', async (event) => {
     if (event.target.id !== 'checkout-form') return;
     event.preventDefault();
-    if (!cart.length || !validCheckout(event.target)) return;
+    if (sendingOrder || !cart.length || !validCheckout(event.target)) return;
+
+    if (ordersUrl) {
+      const form = event.target;
+      const status = form.querySelector('[data-order-status]');
+      const button = form.querySelector('[type="submit"]');
+      const reference = currentOrderReference();
+      const items = cart.map(({ category, size, quantity, toppings, extras }) => ({
+        category, size, quantity, toppings, extras: extras ?? [],
+      }));
+      sendingOrder = true;
+      button.disabled = true;
+      status.textContent = 'Enviando o pedido…';
+      try {
+        const response = await fetch(`${ordersUrl}/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reference, customer: checkoutDraft, items }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (orderReference === reference) {
+          cart = [];
+          saveCart();
+          for (const name of Object.keys(checkoutDraft)) checkoutDraft[name] = '';
+          if (cartDialog.open) {
+            cartContent.innerHTML = `${dialogHeader('cart-title', 'Pedido enviado')}
+              <div class="dialog-body"><p>Referência <strong>${reference}</strong></p>
+              <a class="btn btn-primary" href="#montar" data-close-dialog>Voltar à montagem</a></div>`;
+            cartContent.querySelector('[data-close-dialog]').focus();
+          }
+        }
+        announce(`Pedido enviado. Referência ${reference}.`);
+      } catch {
+        const currentStatus = cartContent.querySelector('[data-order-status]');
+        if (currentStatus) currentStatus.textContent = 'O pedido ainda não foi confirmado. Tente novamente em instantes.';
+        else announce('O pedido ainda não foi confirmado.');
+      } finally {
+        sendingOrder = false;
+        const currentButton = cartContent.querySelector('#checkout-form button[type="submit"]');
+        if (currentButton) currentButton.disabled = cart.some((item) => Boolean(cartToppingIssue(item)));
+      }
+      return;
+    }
 
     const url = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(orderSummary())}`;
     window.open(url, '_blank', 'noopener,noreferrer');

@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=2807dec">
-  <script src="app.js?v=685bb4a" defer></script>
+  <link rel="stylesheet" href="styles.css?v=comandas-2">
+  <script src="pedidos-config.js" defer></script>
+  <script src="app.js?v=comandas-2" defer></script>
 </head>
 <body class="builder-page">
   <a class="skip-link" href="#montar">Ir para a montagem</a>
@@ -85,7 +86,12 @@
     </section>
   </main>
 
-  <footer class="builder-footer"><div class="builder-shell"><a class="footer-link" href="#montar">Voltar à montagem</a></div></footer>
+  <footer class="builder-footer">
+    <nav class="builder-shell seller-links" aria-label="Rodapé">
+      <a class="footer-link" href="#montar">Voltar à montagem</a>
+      <a class="footer-link" href="vendedor.html">Área do vendedor</a>
+    </nav>
+  </footer>
   <button class="cart-float btn btn-yellow" type="button" data-floating-cart data-open-cart aria-haspopup="dialog" aria-controls="cart-dialog" hidden>
     <span class="bag-icon" aria-hidden="true"></span>
     <span>Abrir sacola</span>

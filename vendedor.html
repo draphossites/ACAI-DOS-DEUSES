@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Comandas | Açaí dos Deuses</title>
+  <script src="pedidos-config.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: #fff7fc; background: #2e103b; font: 1rem/1.5 system-ui, sans-serif; }
+    main { width: min(100% - 2rem, 68rem); margin: 2rem auto; display: grid; gap: 1rem; }
+    h1, h2, h3, p { margin-block: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; }
+    h2 { font-size: 1.25rem; }
+    a { color: #ffce3e; }
+    header { display: grid; gap: .5rem; }
+    .panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .panel { display: grid; min-width: 0; gap: .9rem; padding: 1rem; border: 1px solid #9b6eac; border-radius: .8rem; background: #461953; }
+    .stack { display: grid; gap: .6rem; }
+    .muted { color: #eddaef; }
+    label { display: grid; gap: .25rem; font-weight: 700; }
+    input, textarea, select, button { font: inherit; }
+    input, textarea, select { min-width: 0; max-width: 100%; padding: .55rem .65rem; border: 1px solid #ad87b6; border-radius: .4rem; background: #310c3e; color: #fff; }
+    textarea { width: 100%; min-height: 9rem; resize: vertical; }
+    button { min-height: 2.75rem; border: 0; border-radius: .5rem; padding: .45rem .85rem; background: #ffce3e; color: #29102c; font-weight: 800; cursor: pointer; }
+    button.secondary { background: #673374; color: #fff; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid #ffe17e; outline-offset: 3px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+    .list { display: grid; gap: .4rem; }
+    .list button { text-align: left; }
+    .ticket { color: #24162a; background: #fff; border-radius: .4rem; padding: 1rem; }
+    .ticket > h3 { border-bottom: 1px dashed currentColor; padding-bottom: .4rem; margin-bottom: .5rem; }
+    .ticket pre { margin: 0; font: .9rem/1.42 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 650px) { .panels { grid-template-columns: 1fr; } }
+    @page { margin: 3mm; }
+    @media print {
+      body, main, .panels { display: block; width: auto; margin: 0; color: #000; background: #fff; }
+      .screen { display: none !important; }
+      .panel, .ticket { display: block; padding: 0; border: 0; border-radius: 0; background: #fff; color: #000; }
+      .ticket[data-paper="58"] { width: 48mm; }
+      .ticket[data-paper="80"] { width: 72mm; }
+      .ticket[data-paper="a4"] { max-width: 180mm; }
+      .ticket h3, .ticket pre { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="screen">
+      <a href="index.html">Voltar ao site</a>
+      <h1>Área do vendedor</h1>
+      <p class="muted">Açaí dos Deuses · Comandas</p>
+    </header>
+    <div class="panels">
+      <section class="panel screen" aria-labelledby="orders-title">
+        <h2 id="orders-title">Pedidos do site</h2>
+        <p id="queue-message" class="muted" role="status">Ative a fila de pedidos para receber as comandas do site aqui.</p>
+        <form id="signin" class="stack" hidden>
+          <label>Chave do vendedor <input id="key" type="password" required autocomplete="current-password"></label>
+          <button type="submit">Entrar na fila</button>
+        </form>
+        <div class="actions" id="queue-actions" hidden>
+          <button id="refresh" type="button" class="secondary">Atualizar</button>
+          <button id="signout" type="button" class="secondary">Sair</button>
+        </div>
+        <div class="list" id="queue" aria-label="Comandas pendentes"></div>
+        <form id="manual" class="stack">
+          <label>Pedido recebido no WhatsApp
+            <textarea id="manual-text" placeholder="Cole aqui a mensagem do pedido." maxlength="20000"></textarea>
+          </label>
+          <button type="submit" class="secondary">Abrir comanda da mensagem</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="ticket-title">
+        <h2 id="ticket-title" class="screen">Comanda para imprimir</h2>
+        <p id="empty" class="muted screen">Abra um pedido para ver a comanda.</p>
+        <article id="ticket" class="ticket" data-paper="80" hidden>
+          <h3>AÇAÍ DOS DEUSES · PEDIDO</h3>
+          <pre id="ticket-text"></pre>
+        </article>
+        <div id="print-actions" class="actions screen" hidden>
+          <label>Papel
+            <select id="paper"><option value="58">Bobina 58 mm</option><option value="80" selected>Bobina 80 mm</option><option value="a4">A4</option></select>
+          </label>
+          <button id="print" type="button">Imprimir</button>
+          <button id="printed" type="button" class="secondary" hidden>Marcar como impressa</button>
+        </div>
+        <p id="print-status" class="muted screen" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <script defer src="vendedor.js"></script>
+</body>
+</html>
