@@ -65,8 +65,10 @@
         <button type="button" id="enable-push" hidden>Ativar notificações</button>
         <button type="button" class="secondary" id="test-push" hidden>Testar notificação</button>
         <button type="button" class="secondary" id="disable-push" hidden>Desativar notificações</button>
+          <button type="button" class="secondary" id="order-sound" aria-pressed="false" hidden>Som de novos pedidos</button>
       </div>
       <p class="muted" id="push-status" role="status">Entre na fila para ativar os avisos neste aparelho.</p>
+      <p class="muted" id="sound-status" role="status" hidden>Ative o som para ouvir “Chegou pedido” com o painel aberto.</p>
     </section>
     <div class="panels">
       <section class="panel screen" aria-labelledby="orders-title">
@@ -106,6 +108,6 @@
       </section>
     </div>
   </main>
-  <script defer src="vendedor.js?v=app1"></script>
+  <script defer src="vendedor.js?v=som1"></script>
 </body>
 </html>

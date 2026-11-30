@@ -3,7 +3,7 @@ const icon = new URL('comandas-192.png', self.registration.scope).href;
 
 self.addEventListener('push', (event) => {
   const test = event.data?.text() === 'test';
-  event.waitUntil(self.registration.showNotification('Açaí dos Deuses', {
+  event.waitUntil(self.registration.showNotification(test ? 'Açaí dos Deuses' : 'Chegou pedido!', {
     body: test ? 'Notificações de pedidos funcionando.' : 'Novo pedido recebido. Toque para abrir as comandas.',
     icon,
   }));

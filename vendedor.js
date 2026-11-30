@@ -14,6 +14,9 @@
   const enablePush = get('enable-push');
   const disablePush = get('disable-push');
   const testPush = get('test-push');
+  const soundButton = get('order-sound');
+  const soundStatus = get('sound-status');
+  const speech = window.speechSynthesis;
   let key = '';
   let timer;
   let reference = '';
@@ -23,6 +26,8 @@
   let pushPublicKey;
   let pushSubscription;
   let pushBusy = false;
+  let soundEnabled = false;
+  let seenOrders;
 
   function preview(text = '', id = '') {
     reference = id;
@@ -42,6 +47,7 @@
     queueActions.hidden = true;
     queueMessage.textContent = 'Entre com a chave do vendedor para ver as comandas.';
     if (reference) preview();
+    seenOrders = undefined;
     pushCheckKey = '';
     updatePushControls('Entre na fila para gerenciar os avisos neste aparelho.');
   }
@@ -61,6 +67,11 @@
       if (!response.ok) throw new Error();
       const { orders } = await response.json();
       if (currentKey !== key) return;
+      if (soundEnabled && !document.hidden && seenOrders && orders.some((order) => !seenOrders.has(order.reference))) {
+        speakOrderAlert();
+      }
+      seenOrders ??= new Set();
+      for (const order of orders) seenOrders.add(order.reference);
       const links = orders.map((order) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -93,12 +104,37 @@
     key = get('key').value.trim();
     get('key').value = '';
     if (!key) return;
+    seenOrders = undefined;
     clearInterval(timer);
     void loadOrders();
     timer = setInterval(loadOrders, 8000);
   });
   get('signout').addEventListener('click', signOut);
   get('refresh').addEventListener('click', loadOrders);
+
+  function speakOrderAlert() {
+    const alert = new window.SpeechSynthesisUtterance('Chegou pedido!');
+    alert.lang = 'pt-BR';
+    const portuguese = speech.getVoices().find((voice) => voice.lang.toLowerCase() === 'pt-br');
+    if (portuguese) alert.voice = portuguese;
+    alert.onerror = () => {
+      if (soundEnabled) soundStatus.textContent = 'O aparelho bloqueou a voz. Confira o áudio e desligue e ligue o som para testar.';
+    };
+    speech.speak(alert);
+  }
+
+  if (api && speech && window.SpeechSynthesisUtterance && soundButton) {
+    soundButton.hidden = false;
+    soundStatus.hidden = false;
+    soundButton.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundButton.setAttribute('aria-pressed', String(soundEnabled));
+      soundStatus.textContent = soundEnabled
+        ? 'Som ativado enquanto o painel estiver aberto.'
+        : 'Som desativado. Toque no botão para ligar e ouvir o teste.';
+      if (soundEnabled) speakOrderAlert();
+    });
+  }
 
   function updatePushControls(message) {
     pushStatus.textContent = message;
