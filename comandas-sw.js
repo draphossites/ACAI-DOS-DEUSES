@@ -1,11 +1,17 @@
 const panel = new URL('vendedor.html', self.registration.scope).href;
 const icon = new URL('comandas-192.png', self.registration.scope).href;
 
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('push', (event) => {
   const test = event.data?.text() === 'test';
   event.waitUntil(self.registration.showNotification(test ? 'Açaí dos Deuses' : 'Chegou pedido!', {
     body: test ? 'Notificações de pedidos funcionando.' : 'Novo pedido recebido. Toque para abrir as comandas.',
     icon,
+    lang: 'pt-BR',
+    silent: false,
   }));
 });
 

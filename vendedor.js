@@ -17,6 +17,9 @@
   const soundButton = get('order-sound');
   const soundStatus = get('sound-status');
   const soundAudio = get('order-sound-audio');
+  const appPanel = get('app-panel');
+  const installApp = get('install-app');
+  const installHelp = get('install-help');
   let key = '';
   let timer;
   let reference = '';
@@ -28,6 +31,9 @@
   let pushBusy = false;
   let soundEnabled = false;
   let seenOrders;
+  let sellerVerified = false;
+  let installManifest;
+  let installPrompt;
 
   function preview(text = '', id = '') {
     reference = id;
@@ -48,6 +54,7 @@
     queueMessage.textContent = 'Entre com a chave do vendedor para ver as comandas.';
     if (reference) preview();
     seenOrders = undefined;
+    setAppAccess(false);
     pushCheckKey = '';
     updatePushControls('Entre na fila para gerenciar os avisos neste aparelho.');
   }
@@ -84,6 +91,7 @@
       queueMessage.textContent = orders.length ? `${orders.length} comanda(s) pendente(s).` : 'Nenhuma comanda pendente.';
       signin.hidden = true;
       queueActions.hidden = false;
+      if (!sellerVerified) setAppAccess(true);
       if (pushCheckKey !== currentKey) {
         pushCheckKey = currentKey;
         void preparePush(currentKey);
@@ -137,7 +145,7 @@
 
   function updatePushControls(message) {
     pushStatus.textContent = message;
-    const ready = Boolean(key && pushPublicKey);
+    const ready = Boolean(sellerVerified && pushPublicKey);
     enablePush.hidden = !ready || Boolean(pushSubscription);
     disablePush.hidden = !ready || !pushSubscription;
     testPush.hidden = disablePush.hidden;
@@ -156,27 +164,51 @@
     if (action === 'key') return response.json();
   }
 
+  function setAppAccess(allowed) {
+    sellerVerified = allowed;
+    if (!appPanel || !window.isSecureContext) return;
+    appPanel.hidden = !allowed;
+    if (!allowed) {
+      installManifest?.remove();
+      installManifest = undefined;
+      installPrompt = undefined;
+      installApp.hidden = true;
+      soundEnabled = false;
+      soundAudio?.pause();
+      soundButton.setAttribute('aria-pressed', 'false');
+      soundStatus.textContent = 'Ative o som para ouvir “Chegou pedido” com o painel aberto.';
+      return;
+    }
+    installManifest = document.createElement('link');
+    installManifest.rel = 'manifest';
+    installManifest.href = 'comandas.webmanifest';
+    document.head.append(installManifest);
+    if ('serviceWorker' in navigator) {
+      pushRegistration = navigator.serviceWorker.register('comandas-sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
+    }
+  }
+
   function initApp() {
     if (!api || !window.isSecureContext) return;
-    get('app-panel').hidden = false;
-    const installApp = get('install-app');
-    const installHelp = get('install-help');
-    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) installHelp.hidden = true;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    installHelp.hidden = Boolean(standalone);
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
+      if (!sellerVerified) return;
+      installPrompt = event;
       installApp.hidden = false;
-      installApp.onclick = async () => {
-        installApp.hidden = true;
-        try { await event.prompt(); } catch { installHelp.hidden = false; }
-      };
+    });
+    installApp.addEventListener('click', async () => {
+      if (!sellerVerified || !installPrompt) return;
+      const prompt = installPrompt;
+      installPrompt = undefined;
+      installApp.hidden = true;
+      try { await prompt.prompt(); } catch { installHelp.hidden = false; }
     });
     window.addEventListener('appinstalled', () => {
       installApp.hidden = true;
       installHelp.hidden = true;
     });
-    if ('serviceWorker' in navigator) {
-      pushRegistration = navigator.serviceWorker.register('comandas-sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
-    }
   }
 
   async function preparePush(authKey) {
@@ -201,7 +233,7 @@
   }
 
   async function changePush(action) {
-    if (!key || !pushPublicKey || pushBusy) return;
+    if (!sellerVerified || !key || !pushPublicKey || pushBusy) return;
     const authKey = key;
     let message = '';
     pushBusy = true;

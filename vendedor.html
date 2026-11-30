@@ -6,7 +6,6 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#2e103b">
   <title>Comandas | Açaí dos Deuses</title>
-  <link rel="manifest" href="comandas.webmanifest">
   <link rel="apple-touch-icon" href="comandas-192.png">
   <script src="pedidos-config.js" defer></script>
   <style>
@@ -65,9 +64,10 @@
         <button type="button" id="enable-push" hidden>Ativar notificações</button>
         <button type="button" class="secondary" id="test-push" hidden>Testar notificação</button>
         <button type="button" class="secondary" id="disable-push" hidden>Desativar notificações</button>
-          <button type="button" class="secondary" id="order-sound" aria-pressed="false" hidden>Som de novos pedidos</button>
+        <button type="button" class="secondary" id="order-sound" aria-pressed="false" hidden>Som de novos pedidos</button>
       </div>
       <p class="muted" id="push-status" role="status">Entre na fila para ativar os avisos neste aparelho.</p>
+      <p class="muted">Para ouvir o toque com o app fechado, permita sons nas notificações de Comandas nas configurações do celular. Se o aparelho aceitar um toque próprio, <a href="chegou-pedido.wav" download>baixe “Chegou pedido!”</a>.</p>
       <p class="muted" id="sound-status" role="status" hidden>Ative o som para ouvir “Chegou pedido” com o painel aberto.</p>
       <audio id="order-sound-audio" src="chegou-pedido.wav" preload="auto" hidden></audio>
     </section>
@@ -109,6 +109,6 @@
       </section>
     </div>
   </main>
-  <script defer src="vendedor.js?v=som2"></script>
+  <script defer src="vendedor.js?v=acesso-som3"></script>
 </body>
 </html>
