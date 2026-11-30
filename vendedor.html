@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2e103b">
   <title>Comandas | Açaí dos Deuses</title>
+  <link rel="manifest" href="comandas.webmanifest">
+  <link rel="apple-touch-icon" href="comandas-192.png">
   <script src="pedidos-config.js" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -54,6 +57,17 @@
       <h1>Área do vendedor</h1>
       <p class="muted">Açaí dos Deuses · Comandas</p>
     </header>
+    <section class="panel screen" id="app-panel" aria-labelledby="app-title" hidden>
+      <h2 id="app-title">App de comandas</h2>
+      <p class="muted" id="install-help">No celular, abra o menu do navegador e escolha Instalar app ou Adicionar à Tela de Início. No iPhone, use o menu Compartilhar.</p>
+      <div class="actions">
+        <button type="button" id="install-app" hidden>Instalar app</button>
+        <button type="button" id="enable-push" hidden>Ativar notificações</button>
+        <button type="button" class="secondary" id="test-push" hidden>Testar notificação</button>
+        <button type="button" class="secondary" id="disable-push" hidden>Desativar notificações</button>
+      </div>
+      <p class="muted" id="push-status" role="status">Entre na fila para ativar os avisos neste aparelho.</p>
+    </section>
     <div class="panels">
       <section class="panel screen" aria-labelledby="orders-title">
         <h2 id="orders-title">Pedidos do site</h2>
@@ -92,6 +106,6 @@
       </section>
     </div>
   </main>
-  <script defer src="vendedor.js"></script>
+  <script defer src="vendedor.js?v=app1"></script>
 </body>
 </html>

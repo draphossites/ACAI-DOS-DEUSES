@@ -1,0 +1,15 @@
+{
+  "id": "./vendedor.html",
+  "name": "Comandas · Açaí dos Deuses",
+  "short_name": "Comandas Açaí",
+  "lang": "pt-BR",
+  "start_url": "./vendedor.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2e103b",
+  "theme_color": "#2e103b",
+  "icons": [
+    { "src": "comandas-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "comandas-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
