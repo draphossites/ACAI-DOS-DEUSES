@@ -16,7 +16,7 @@
   const testPush = get('test-push');
   const soundButton = get('order-sound');
   const soundStatus = get('sound-status');
-  const speech = window.speechSynthesis;
+  const soundAudio = get('order-sound-audio');
   let key = '';
   let timer;
   let reference = '';
@@ -68,7 +68,7 @@
       const { orders } = await response.json();
       if (currentKey !== key) return;
       if (soundEnabled && !document.hidden && seenOrders && orders.some((order) => !seenOrders.has(order.reference))) {
-        speakOrderAlert();
+        void playOrderAlert();
       }
       seenOrders ??= new Set();
       for (const order of orders) seenOrders.add(order.reference);
@@ -112,18 +112,16 @@
   get('signout').addEventListener('click', signOut);
   get('refresh').addEventListener('click', loadOrders);
 
-  function speakOrderAlert() {
-    const alert = new window.SpeechSynthesisUtterance('Chegou pedido!');
-    alert.lang = 'pt-BR';
-    const portuguese = speech.getVoices().find((voice) => voice.lang.toLowerCase() === 'pt-br');
-    if (portuguese) alert.voice = portuguese;
-    alert.onerror = () => {
-      if (soundEnabled) soundStatus.textContent = 'O aparelho bloqueou a voz. Confira o áudio e desligue e ligue o som para testar.';
-    };
-    speech.speak(alert);
+  async function playOrderAlert() {
+    try {
+      soundAudio.currentTime = 0;
+      await soundAudio.play();
+    } catch {
+      if (soundEnabled) soundStatus.textContent = 'O áudio não pôde tocar. Desligue e ligue o som para testar novamente.';
+    }
   }
 
-  if (api && speech && window.SpeechSynthesisUtterance && soundButton) {
+  if (api && soundButton && soundAudio?.play) {
     soundButton.hidden = false;
     soundStatus.hidden = false;
     soundButton.addEventListener('click', () => {
@@ -132,7 +130,8 @@
       soundStatus.textContent = soundEnabled
         ? 'Som ativado enquanto o painel estiver aberto.'
         : 'Som desativado. Toque no botão para ligar e ouvir o teste.';
-      if (soundEnabled) speakOrderAlert();
+      if (soundEnabled) void playOrderAlert();
+      else soundAudio.pause();
     });
   }
 
