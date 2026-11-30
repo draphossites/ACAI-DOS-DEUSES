@@ -20,6 +20,7 @@
   const appPanel = get('app-panel');
   const installApp = get('install-app');
   const installHelp = get('install-help');
+  const sessionStorageKey = 'acai-dos-deuses:seller-device-session';
   let key = '';
   let timer;
   let reference = '';
@@ -34,6 +35,19 @@
   let sellerVerified = false;
   let installManifest;
   let installPrompt;
+  let signingIn = false;
+
+  function savedSession() {
+    try {
+      return window.localStorage.getItem(sessionStorageKey) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function isDeviceSession(value) {
+    return /^device-(?:[0-9a-f-]{36}){2}$/.test(value);
+  }
 
   function preview(text = '', id = '') {
     reference = id;
@@ -46,6 +60,10 @@
   }
 
   function signOut() {
+    const currentKey = key;
+    if (isDeviceSession(currentKey) && savedSession() === currentKey) {
+      try { window.localStorage.removeItem(sessionStorageKey); } catch { /* Storage is unavailable. */ }
+    }
     key = '';
     clearInterval(timer);
     queue.replaceChildren();
@@ -68,7 +86,9 @@
       if (currentKey !== key) return;
       if (response.status === 401) {
         signOut();
-        queueMessage.textContent = 'Chave do vendedor inválida.';
+        queueMessage.textContent = isDeviceSession(currentKey)
+          ? 'A sessão deste aparelho expirou. Entre com a chave do vendedor.'
+          : 'Chave do vendedor inválida.';
         return;
       }
       if (!response.ok) throw new Error();
@@ -107,17 +127,50 @@
     signin.hidden = false;
     queueMessage.textContent = 'Entre com a chave do vendedor para ver as comandas.';
   }
-  signin.addEventListener('submit', (event) => {
+  signin.addEventListener('submit', async (event) => {
     event.preventDefault();
-    key = get('key').value.trim();
+    if (signingIn || checking) return;
+    const enteredKey = get('key').value.trim();
     get('key').value = '';
-    if (!key) return;
+    if (!enteredKey) return;
+    signingIn = true;
+    let deviceSaved = false;
+    const remember = get('remember-device').checked;
+    key = enteredKey;
+    if (remember) {
+      try {
+        const res = await fetch(`${api}/seller/session`, { method: 'POST', headers: { Authorization: `Bearer ${enteredKey}` } });
+        if (res.status === 401) {
+          signOut();
+          queueMessage.textContent = 'Chave do vendedor inválida.';
+          signingIn = false;
+          return;
+        }
+        if (!res.ok) throw new Error();
+        const { token } = await res.json();
+        if (!isDeviceSession(token)) throw new Error();
+        window.localStorage.setItem(sessionStorageKey, token);
+        key = token;
+        deviceSaved = true;
+      } catch {
+        // The seller can still use the key for the current visit.
+      }
+    }
     seenOrders = undefined;
     clearInterval(timer);
-    void loadOrders();
+    await loadOrders();
+    signingIn = false;
+    if (!key) return;
     timer = setInterval(loadOrders, 8000);
+    if (remember && !deviceSaved && sellerVerified) queueMessage.textContent += ' A sessão não pôde ser salva neste aparelho.';
   });
-  get('signout').addEventListener('click', signOut);
+  get('signout').addEventListener('click', () => {
+    const currentKey = key;
+    signOut();
+    if (isDeviceSession(currentKey)) {
+      void fetch(`${api}/seller/session/logout`, { method: 'POST', headers: { Authorization: `Bearer ${currentKey}` } }).catch(() => {});
+    }
+  });
   get('refresh').addEventListener('click', loadOrders);
 
   async function playOrderAlert() {
@@ -277,6 +330,14 @@
     disablePush.addEventListener('click', () => void changePush('unsubscribe'));
     testPush.addEventListener('click', () => void changePush('test'));
     initApp();
+  }
+
+  if (api && isDeviceSession(savedSession())) {
+    key = savedSession();
+    signin.hidden = true;
+    queueMessage.textContent = 'Reconectando à fila deste aparelho…';
+    void loadOrders();
+    timer = setInterval(loadOrders, 8000);
   }
 
   get('manual').addEventListener('submit', (event) => {

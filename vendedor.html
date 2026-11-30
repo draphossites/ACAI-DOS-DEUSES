@@ -23,6 +23,7 @@
     .stack { display: grid; gap: .6rem; }
     .muted { color: #eddaef; }
     label { display: grid; gap: .25rem; font-weight: 700; }
+    .remember-option { display: flex; align-items: center; gap: .55rem; font-weight: 500; }
     input, textarea, select, button { font: inherit; }
     input, textarea, select { min-width: 0; max-width: 100%; padding: .55rem .65rem; border: 1px solid #ad87b6; border-radius: .4rem; background: #310c3e; color: #fff; }
     textarea { width: 100%; min-height: 9rem; resize: vertical; }
@@ -77,6 +78,7 @@
         <p id="queue-message" class="muted" role="status">Ative a fila de pedidos para receber as comandas do site aqui.</p>
         <form id="signin" class="stack" hidden>
           <label>Chave do vendedor <input id="key" type="password" required autocomplete="current-password"></label>
+          <label class="remember-option"><input id="remember-device" type="checkbox"> Manter conectado neste aparelho por 7 dias</label>
           <button type="submit">Entrar na fila</button>
         </form>
         <div class="actions" id="queue-actions" hidden>
@@ -109,6 +111,6 @@
       </section>
     </div>
   </main>
-  <script defer src="vendedor.js?v=acesso-som3"></script>
+  <script defer src="vendedor.js?v=sessao1"></script>
 </body>
 </html>
