@@ -695,8 +695,9 @@
             <div class="dialog-total checkout-grand-total"><span>Total do pedido</span><strong data-checkout-total></strong></div>
           </div>
           ${invalidCart ? '<p class="cart-checkout-warning">Remova os copos sinalizados para finalizar ou copiar o pedido.</p>' : ''}
-          <button class="dialog-action btn btn-primary" type="submit" ${invalidCart || sendingOrder ? 'disabled' : ''}>${ordersUrl ? 'Enviar pedido' : 'Enviar pedido pelo WhatsApp'}</button>
-          <p class="checkout-note order-note">${ordersUrl ? 'O pedido entra na fila da loja assim que você enviar.' : 'Confira a mensagem pronta e confirme o envio no WhatsApp.'}</p>
+          ${ordersUrl ? `<button class="dialog-action btn btn-primary" type="submit" ${invalidCart || sendingOrder ? 'disabled' : ''}>Enviar pedido pelo site</button>` : ''}
+          <button class="dialog-action btn ${ordersUrl ? 'btn-secondary' : 'btn-primary'}" type="submit" name="channel" value="whatsapp" ${invalidCart || sendingOrder ? 'disabled' : ''}>Enviar pedido pelo WhatsApp</button>
+          <p class="checkout-note order-note">${ordersUrl ? 'Escolha uma forma de envio. Pelo WhatsApp, confirme na conversa da loja.' : 'Confira a mensagem pronta e confirme o envio no WhatsApp.'}</p>
           <p class="order-note" data-order-status role="status"></p>
           <button class="dialog-secondary btn btn-secondary" type="button" data-copy-order ${invalidCart ? 'disabled' : ''}>Copiar pedido</button>
           <textarea class="order-summary" rows="4" aria-label="Resumo do pedido para copiar" data-copy-fallback readonly hidden></textarea>
@@ -829,52 +830,51 @@
   cartContent.addEventListener('submit', async (event) => {
     if (event.target.id !== 'checkout-form') return;
     event.preventDefault();
-    if (sendingOrder || !cart.length || !validCheckout(event.target)) return;
+    const form = event.target;
+    if (sendingOrder || !cart.length || !validCheckout(form)) return;
 
-    if (ordersUrl) {
-      const form = event.target;
-      const status = form.querySelector('[data-order-status]');
-      const button = form.querySelector('[type="submit"]');
-      const reference = currentOrderReference();
-      const items = cart.map(({ category, size, quantity, toppings, extras }) => ({
-        category, size, quantity, toppings, extras: extras ?? [],
-      }));
-      sendingOrder = true;
-      button.disabled = true;
-      status.textContent = 'Enviando o pedido…';
-      try {
-        const response = await fetch(`${ordersUrl}/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reference, customer: checkoutDraft, items }),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (orderReference === reference) {
-          cart = [];
-          saveCart();
-          for (const name of Object.keys(checkoutDraft)) checkoutDraft[name] = '';
-          if (cartDialog.open) {
-            cartContent.innerHTML = `${dialogHeader('cart-title', 'Pedido enviado')}
-              <div class="dialog-body"><p>Referência <strong>${reference}</strong></p>
-              <a class="btn btn-primary" href="#montar" data-close-dialog>Voltar à montagem</a></div>`;
-            cartContent.querySelector('[data-close-dialog]').focus();
-          }
-        }
-        announce(`Pedido enviado. Referência ${reference}.`);
-      } catch {
-        const currentStatus = cartContent.querySelector('[data-order-status]');
-        if (currentStatus) currentStatus.textContent = 'O pedido ainda não foi confirmado. Tente novamente em instantes.';
-        else announce('O pedido ainda não foi confirmado.');
-      } finally {
-        sendingOrder = false;
-        const currentButton = cartContent.querySelector('#checkout-form button[type="submit"]');
-        if (currentButton) currentButton.disabled = cart.some((item) => Boolean(cartToppingIssue(item)));
-      }
+    if (!ordersUrl || event.submitter?.value === 'whatsapp') {
+      const url = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(orderSummary())}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }
 
-    const url = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(orderSummary())}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const status = form.querySelector('[data-order-status]');
+    const reference = currentOrderReference();
+    const items = cart.map(({ category, size, quantity, toppings, extras }) => ({
+      category, size, quantity, toppings, extras: extras ?? [],
+    }));
+    sendingOrder = true;
+    for (const button of form.querySelectorAll('button[type="submit"]')) button.disabled = true;
+    status.textContent = 'Enviando o pedido…';
+    try {
+      const response = await fetch(`${ordersUrl}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reference, customer: checkoutDraft, items }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (orderReference === reference) {
+        cart = [];
+        saveCart();
+        for (const name of Object.keys(checkoutDraft)) checkoutDraft[name] = '';
+        if (cartDialog.open) {
+          cartContent.innerHTML = `${dialogHeader('cart-title', 'Pedido enviado')}
+            <div class="dialog-body"><p>Referência <strong>${reference}</strong></p>
+            <a class="btn btn-primary" href="#montar" data-close-dialog>Voltar à montagem</a></div>`;
+          cartContent.querySelector('[data-close-dialog]').focus();
+        }
+      }
+      announce(`Pedido enviado. Referência ${reference}.`);
+    } catch {
+      const currentStatus = cartContent.querySelector('[data-order-status]');
+      if (currentStatus) currentStatus.textContent = 'O pedido ainda não foi confirmado. Tente novamente em instantes.';
+      else announce('O pedido ainda não foi confirmado.');
+    } finally {
+      sendingOrder = false;
+      const invalidCart = cart.some((item) => Boolean(cartToppingIssue(item)));
+      for (const button of cartContent.querySelectorAll('#checkout-form button[type="submit"]')) button.disabled = invalidCart;
+    }
   });
 
   cartContent.addEventListener('click', (event) => {
